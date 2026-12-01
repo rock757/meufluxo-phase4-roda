@@ -17,12 +17,12 @@ button:disabled{opacity:.65}a{color:#f4dc92}a:focus-visible,button:focus-visible
 <body><main>
 <img src="/img/meufluxo-logo.svg" alt="MeuFluxo">
 <h1>Lista de espera do MeuFluxo Ilimitado</h1>
-<p>A oferta de Black November terminou. Quer receber um aviso se o Ilimitado voltar? Deixe seu e-mail aqui.</p>
+<p>A Black November terminou. Agora, o MeuFluxo Ilimitado, com 5 anos de acesso, é liberado somente por convite. Deixe seu Email para entrar na lista de espera e receber um convite para se candidatar na próxima liberação.</p>
 <form id="signup" method="post" action="/api/ilimitado-waitlist">
-<label for="email">Seu e-mail</label>
+<label for="email">Seu Email</label>
 <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
 <div class="trap" aria-hidden="true"><label for="website">Não preencha</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-<label class="consent"><input name="consent" type="checkbox" required><span>Quero receber por e-mail um aviso sobre uma nova abertura do MeuFluxo Ilimitado.</span></label>
+<label class="consent"><input name="consent" type="checkbox" required><span>Quero receber por Email um convite para me candidatar ao MeuFluxo Ilimitado.</span></label>
 <button type="submit" disabled>Entrar na lista de espera</button>
 </form>
 <p id="result" role="status" aria-live="polite"></p>
@@ -38,7 +38,7 @@ form.addEventListener('submit', async ev=>{
   try {
     const res=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:values.get('email'),consent:values.has('consent'),website:values.get('website')})});
     if(!res.ok||!(await res.json()).ok)throw new Error('signup');
-    result.textContent='Pronto, seu e-mail está na lista! Obrigado pelo interesse no MeuFluxo.';
+    result.textContent='Pronto, você está na lista de espera! O seu convite chega por Email assim que for possível.';
     form.reset();form.hidden=true;result.tabIndex=-1;result.focus();
   } catch (_) { result.textContent='Não conseguimos salvar agora. Por favor, tente novamente em instantes.';btn.disabled=false; }
 });
