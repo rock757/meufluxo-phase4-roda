@@ -125,8 +125,8 @@ window.MF_COUNTDOWN_LABEL = function(language, now) {
   var c = window.MF_CONFIG;
   c.campanha.nome = 'MeuFluxo Ilimitado';
   var LISTA = '/lista-de-espera-ilimitado.html';
-  var CONVITE_TITULO = 'Disponível somente por convite';
-  var CONVITE_TEXTO = 'A Black November terminou. Agora, o MeuFluxo Ilimitado, com 5 anos de acesso, é liberado somente por convite.';
+  var CONVITE_TITULO = 'Oferta encerrada';
+  var CONVITE_TEXTO = 'O MeuFluxo ILIMITADO está disponível somente por convite.';
   var CONVITE_BOTAO = 'Entrar na lista de espera →';
   var TROCAS = {
     // Cartas A, B e C
