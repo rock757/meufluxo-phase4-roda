@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Lista de espera · MeuFluxo Ilimitado</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#1b1430;color:#fff;font:17px/1.5 system-ui,sans-serif}
+main{width:min(100%,34rem);padding:clamp(24px,5vw,44px);border:1px solid #63517f;border-radius:20px;background:#261b40}
+img{width:126px;height:auto}h1{margin:.55em 0 .2em;font-size:clamp(30px,6vw,42px);line-height:1.1}
+p{margin:.8em 0;color:#ece3fa}label{display:block}input[type=email]{width:100%;font:inherit;margin:.3rem 0 1rem;padding:.7rem;border:1px solid #c4b4d8;border-radius:8px}
+.consent{display:flex;gap:.65rem;align-items:flex-start;font-size:.95rem}.consent input{width:20px;height:20px;flex:none}
+button{width:100%;margin-top:1.1rem;padding:.75rem;border:0;border-radius:8px;background:#f4dc92;color:#211731;font:bold 1rem system-ui;min-height:48px;cursor:pointer}
+button:disabled{opacity:.65}a{color:#f4dc92}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #f4dc92;outline-offset:4px}
+.trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.privacy{font-size:.88rem}#result{min-height:1.5rem;margin-bottom:0}
+</style>
+</head>
+<body><main>
+<img src="/img/meufluxo-logo.svg" alt="MeuFluxo">
+<h1>Lista de espera do MeuFluxo Ilimitado</h1>
+<p>A oferta de Black November terminou. Quer receber um aviso se o Ilimitado voltar? Deixe seu e-mail aqui.</p>
+<form id="signup" method="post" action="/api/ilimitado-waitlist">
+<label for="email">Seu e-mail</label>
+<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+<div class="trap" aria-hidden="true"><label for="website">Não preencha</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+<label class="consent"><input name="consent" type="checkbox" required><span>Quero receber por e-mail um aviso sobre uma nova abertura do MeuFluxo Ilimitado.</span></label>
+<button type="submit" disabled>Entrar na lista de espera</button>
+</form>
+<p id="result" role="status" aria-live="polite"></p>
+<noscript><p>Para entrar na lista, ative o JavaScript e recarregue a página.</p></noscript>
+<p class="privacy"><a href="https://meufluxo.com/politica-de-privacidade/">Política de Privacidade</a></p>
+</main>
+<script>
+const form=document.getElementById('signup'), btn=form.querySelector('button'), result=document.getElementById('result');
+btn.disabled=false;
+form.addEventListener('submit', async ev=>{
+  ev.preventDefault();if(btn.disabled)return;btn.disabled=true;result.textContent='Enviando…';
+  const values=new FormData(form);
+  try {
+    const res=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:values.get('email'),consent:values.has('consent'),website:values.get('website')})});
+    if(!res.ok||!(await res.json()).ok)throw new Error('signup');
+    result.textContent='Pronto, seu e-mail está na lista! Obrigado pelo interesse no MeuFluxo.';
+    form.reset();form.hidden=true;result.tabIndex=-1;result.focus();
+  } catch (_) { result.textContent='Não conseguimos salvar agora. Por favor, tente novamente em instantes.';btn.disabled=false; }
+});
+</script>
+</body></html>
