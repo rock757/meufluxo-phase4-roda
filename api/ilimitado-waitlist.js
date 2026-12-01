@@ -2,7 +2,7 @@
 const db = require('./_db.js');
 const body = require('./_sheets.js').readBody;
 const publishHosts = new Set(['carta.meufluxo.com','meufluxo-phase4-roda.vercel.app']);
-const consentVersion = 'ilimitado-reabertura-2026-12-01';
+const consentVersion = 'ilimitado-convite-2026-12-01'; // texto: 'Quero receber por Email um convite para me candidatar ao MeuFluxo Ilimitado.'
 const insert = 'INSERT INTO public.ilimitado_waitlist (email, consent_version) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING';
 let ready; let permissionChecked;
 async function ensure() {
