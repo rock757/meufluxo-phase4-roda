@@ -115,3 +115,71 @@ window.MF_COUNTDOWN_LABEL = function(language, now) {
   }
   return '';
 };
+
+// ===== 01/12/2026 · Depois da Black November: oferta "somente por convite" (pedido do Rocky) =====
+// Vale na hora em que for publicado, só na carta (carta.html, cartas A, B e C). Roda, diagnóstico e obrigado ficam como estão.
+// Tira todo preço da carta, troca as frases de prazo e põe o botão "Pedir meu convite à Rebeca" (WhatsApp da Rebeca).
+// Para desfazer: apagar este bloco inteiro.
+(function(){
+  if (!/\/carta(\.html)?$/.test(location.pathname)) return;
+  var c = window.MF_CONFIG;
+  c.campanha.nome = 'MeuFluxo Ilimitado';
+  var REBECA = 'https://wa.me/555496328832?text=' + encodeURIComponent('Oi Rebeca, vim pela carta. Quero o meu convite para o MeuFluxo Ilimitado');
+  var CONVITE_TITULO = 'Disponível somente por convite';
+  var CONVITE_TEXTO = 'A Black November terminou. Agora, o MeuFluxo Ilimitado, com 5 anos de acesso, é liberado somente por convite, pela Rebeca, consultora dos Membros VIP.';
+  var CONVITE_BOTAO = 'Pedir meu convite à Rebeca →';
+  var TROCAS = {
+    // Cartas A, B e C
+    '5 anos de acesso por R$ 997. Metade do preço.': '5 anos de acesso a tudo. Somente por convite.',
+    'Aqui está a oferta de Black November, inteira. Ela se chama MeuFluxo Ilimitado, versão Black November.': 'Aqui está a oferta, inteira. Ela se chama MeuFluxo Ilimitado, com 5 anos de acesso.',
+    'O MeuFluxo Ilimitado vitalício custa R$ 3.997. Em promoção, sai por R$ 1.997.': 'A Black November terminou. A partir de agora, esta condição é liberada somente por convite.',
+    'A versão Black November, com 5 anos de acesso, sai por 12x de R$ 100,10 no cartão, ou R$ 997 à vista.': 'Quem libera o convite é a Rebeca, consultora dos Membros VIP. Ela te passa a sua condição pelo WhatsApp.',
+    'À vista, dividindo pelos 5 anos, dá menos de R$ 17 por mês, por tudo isso.': 'São 5 anos para usar tudo isso, no seu ritmo.',
+    'A única coisa que você não recupera é esta oferta.': 'A única coisa que você não recupera é o tempo.',
+    'A qualquer momento essa oferta pode sair do ar. E janeiro está logo ali.': 'A Black November terminou. Mas janeiro está logo ali.',
+    'Dois relógios estão correndo.': 'Dois relógios estavam correndo.',
+    'O primeiro é o nosso: a qualquer momento essa oferta pode sair do ar. Quando sair, o preço volta para R$ 1.997.': 'O primeiro era o nosso: a Black November terminou, e agora essa condição é só por convite.',
+    'Toca no botão, preenche os seus dados e escolhe: 12 vezes de R$ 100,10 no cartão, ou R$ 997 à vista.': 'Toca no botão e fala com a Rebeca, consultora dos Membros VIP. Ela libera o seu convite e te passa a condição.',
+    'Toca em “Preciso de ajuda para comprar” e fala com o nosso time. Eles estão lá para ajudar você.': 'Toca em “Tirar dúvidas” e fala com o nosso time. Eles estão lá para ajudar você.',
+    'P.S. A qualquer momento essa oferta pode sair do ar, e o preço volta para R$ 1.997. Todos os programas, todos os lançamentos, 5 anos: 12x de R$ 100,10, ou R$ 997 à vista.': 'P.S. A Black November terminou, e agora essa condição é só por convite. Todos os programas, todos os lançamentos, 5 anos. Toca no botão e pede o seu convite à Rebeca.',
+    // Só na carta B
+    'Black November · essa oferta pode sair do ar a qualquer momento': 'MeuFluxo Ilimitado · somente por convite',
+    'Tudo o que a gente tem, por 5 anos, pela metade do preço.': 'Tudo o que a gente tem, por 5 anos. Somente por convite.',
+    'O preço, e por que é a metade, estão mais abaixo. Antes, o que você leva.': 'Como pedir o seu convite está mais abaixo. Antes, o que você leva.',
+    'Por que a metade? Dois motivos.': 'Por que por convite? Dois motivos.',
+    'Primeiro: é Black November, e a gente quer que você tenha tudo o que a gente já criou, sem precisar comprar curso por curso.': 'Primeiro: a gente quer que você tenha tudo o que a gente já criou, sem precisar comprar curso por curso.',
+    'O porém, para você já saber: a qualquer momento essa oferta pode sair do ar.': 'O porém, para você já saber: a Black November terminou, e essa condição agora é só por convite.',
+    // Caixa da oferta, botões e perguntas (carta.js)
+    'Ilimitado · Versão Black November': 'Ilimitado · somente por convite',
+    'Oferta encerrada →': 'Pedir meu convite →',
+    'Oferta encerrada': CONVITE_TITULO,
+    'Sim: 12x de R$ 100,10 no cartão (total de R$ 1.201,20), ou R$ 997 à vista. O valor final aparece na página de pagamento, antes da confirmação.': 'A Rebeca te explica as formas de pagamento junto com o seu convite.',
+    'Até quando vale esta condição?': 'Como eu consigo essa condição?',
+    'A qualquer momento essa oferta pode sair do ar. Quando sair, o preço volta para R$ 1.997.': 'Somente por convite. Toca no botão e fala com a Rebeca, consultora dos Membros VIP, pelo WhatsApp.'
+  };
+  function trocar(root) {
+    // caixa "Oferta encerrada" (no topo e na oferta) vira a caixa do convite, com o botão da Rebeca
+    root.querySelectorAll('.summary').forEach(function (box) {
+      var s = box.querySelector('strong');
+      if (!s || s.textContent.trim() !== 'Oferta encerrada' || box.dataset.convite) return;
+      box.dataset.convite = '1';
+      box.innerHTML = '<strong></strong><p class="after"></p><a class="btn primary" target="_blank" rel="noopener"></a>';
+      box.querySelector('strong').textContent = CONVITE_TITULO;
+      box.querySelector('p').textContent = CONVITE_TEXTO;
+      var a = box.querySelector('a'); a.href = REBECA; a.textContent = CONVITE_BOTAO;
+      a.addEventListener('click', function () { try { window.MF_TRACK && window.MF_TRACK('rebeca_convite_click', {}); } catch (e) {} });
+    });
+    Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,p,span,b,strong,em,small,summary,a')).reverse().forEach(function (el) {
+      var t = el.textContent.replace(/\u00a0/g, ' ').trim(); // as cartas usam espaço fixo depois de R$
+      if (Object.prototype.hasOwnProperty.call(TROCAS, t)) el.textContent = TROCAS[t];
+    });
+    if (/Black November/.test(document.title)) document.title = 'MeuFluxo Ilimitado';
+  }
+  function ligar() {
+    var app = document.getElementById('app');
+    if (!app) return;
+    trocar(app);
+    new MutationObserver(function () { trocar(app); }).observe(app, { childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+})();
