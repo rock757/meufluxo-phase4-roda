@@ -1,9 +1,31 @@
-// Dedicated, write-only Ilimitado interest list. No analytics or outbound mail.
+// Dedicated, write-only Ilimitado interest list. No analytics. Only outbound mail: one alert per new signup to WAITLIST_ALERT_TO (Resend).
 const db = require('./_db.js');
 const body = require('./_sheets.js').readBody;
 const publishHosts = new Set(['carta.meufluxo.com','meufluxo-phase4-roda.vercel.app']);
 const consentVersion = 'ilimitado-convite-2026-12-01'; // texto: 'Quero receber por Email um convite para me candidatar ao MeuFluxo Ilimitado.'
-const insert = 'INSERT INTO public.ilimitado_waitlist (email, consent_version) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING';
+const insert = 'INSERT INTO public.ilimitado_waitlist (email, consent_version) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING email';
+// 01/12/2026 (pedido do Rocky): alerta na hora, por Email, a cada cadastro novo. Falha no alerta nunca impede o cadastro.
+async function alertar(email) {
+  const key = process.env.RESEND_API_KEY, to = process.env.WAITLIST_ALERT_TO;
+  if (!key || !to) return;
+  try {
+    let total = '';
+    try { const [n] = await db.sql('SELECT count(*)::int AS n FROM public.ilimitado_waitlist'); total = String(n.n); } catch (_) {}
+    const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.WAITLIST_ALERT_FROM || 'MeuFluxo Lista de espera <onboarding@resend.dev>',
+        to: [to],
+        subject: 'Novo cadastro na lista de espera do Ilimitado',
+        text: 'Novo cadastro na lista de espera do MeuFluxo Ilimitado.\n\nEmail: ' + email + '\nQuando: ' + quando + ' (Brasília)' + (total ? '\nTotal na lista: ' + total : '') + '\n'
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!r.ok) console.error('waitlist alert failed', r.status, (await r.text()).slice(0, 300));
+  } catch (error) { console.error('waitlist alert error', String(error).slice(0, 200)); }
+}
 let ready; let permissionChecked;
 async function ensure() {
   if (!ready) ready = (async () => {
@@ -40,7 +62,8 @@ module.exports = async (req,res) => {
   try {
     if (!db.configured()) return send(503,{ok:false});
     await ensure();
-    await db.sql(insert,[email,consentVersion]);
+    const novos = await db.sql(insert,[email,consentVersion]);
+    if (novos && novos.length) await alertar(email);
     return send(200,{ok:true});
   } catch (_) {return send(503,{ok:false});}
 };
