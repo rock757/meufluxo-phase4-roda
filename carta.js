@@ -90,7 +90,7 @@ const priceNum=()=>esc((A.preco||'R$997 à vista').replace(/ à vista$/,'').repl
 const parc=()=>{const m=String(A.parcela||'').match(/^(\d+x de)\s+(.+)$/);return m?{x:m[1],v:m[2]}:null};
 function priceBlock(){const p=parc();if(!p)return `<div class="price">${priceNum()}<small>${esc(S.cash)}</small></div><p class="inst">${esc(S.inst)}</p>`;
  return `<div class="price"><em>${esc(p.x)}</em>${esc(p.v)}<small>${esc(S.x12)}</small></div><p class="cash">${esc(S.orCash)} <b>${priceNum()}</b> ${esc(S.cash)}</p><p class="inst">${A.totalParcelado?esc(S.totalL)+' '+esc(A.totalParcelado)+'. ':''}${esc(S.instNote)}</p>`}
-function closedOffer(id){return `<div class="summary"${id?` id="${id}"`:''}><strong>${esc(CLOSED_TITLE)}</strong><p class="after">${esc(CLOSED_NOTE)}</p></div>`}
+function closedOffer(id){return `<div class="summary"${id?` id="${id}"`:''}><strong>${esc(CLOSED_TITLE)}</strong><p class="after">${esc(CLOSED_NOTE)}</p>${id||id===null?`<a class="btn primary" href="/lista-de-espera-ilimitado.html">${esc(L==='en'?'Join the waitlist':'Entrar na lista de espera')}</a>`:``}</div>`}
 function summary(id){if(OFFER_CLOSED)return closedOffer(id);const href=checkoutHref();const wa=waHref();return `<div class="summary"><span class="eb">${esc(S.sumEb)}</span>${dayLine()?`<span class="deadline">${esc(dayLine())}</span>`:''}${A.precoDe?`<span class="was">${esc(A.precoDe)}</span>`:''}${priceBlock()}
  <div class="ln term"><b>${esc(S.term)}</b><span>${esc(S.termS)}</span></div><div class="ln"><b>${esc(S.guar)}</b><span>${esc(S.guarS)}</span></div>
  ${A.entrega?`<div class="ln"><b>${esc(S.entregaL)}</b><span>${esc(A.entrega)}</span></div>`:''}${A.suporte?`<div class="ln"><b>${esc(S.suporteL)}</b><span>${esc(A.suporte)}</span></div>`:''}
@@ -168,7 +168,7 @@ function enhance(root){
  if(prio!==null)root.querySelectorAll('.cf-wheel [data-w="'+AREAS[prio].slug+'"],.cf-wheel [data-wl="'+AREAS[prio].slug+'"]').forEach(el=>el.classList.add('on'));
  root.querySelectorAll('[data-buy]').forEach(el=>{const b=buyBox();if(b)el.outerHTML=b;else el.remove()});
 }
-function layout(){const notice=OFFER_CLOSED?`<div class="wrap" style="padding-top:16px">${closedOffer()}</div>`:'';return nav()+notice+(NOVA?cartaNova()+faq()+`<footer class="wrap">${REV?esc(S.foot):''}</footer>`:hero()+recognition()+nicoBlock()+collection()+startBlock()+offerBand()+faq()+final()+sticky())}
+function layout(){const notice=OFFER_CLOSED?`<div class="wrap" style="padding-top:16px">${closedOffer(null)}</div>`:'';return nav()+notice+(NOVA?cartaNova()+faq()+`<footer class="wrap">${REV?esc(S.foot):''}</footer>`:hero()+recognition()+nicoBlock()+collection()+startBlock()+offerBand()+faq()+final()+sticky())}
 function boot(){const ab=window.MF_CARTA;if(!ab||!window.fetch)return render();let done=false;const go=()=>{if(!done){done=true;render()}};setTimeout(go,8000);
  fetch('cartas/carta-'+ab.variant.toLowerCase()+'.html',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(h=>{const txt=String(h||'').replace(/<!--[\s\S]*?-->/g,'').trim();if(txt&&!done)NOVA=String(h);go()}).catch(go)}
 function render(){document.getElementById('app').innerHTML=layout();if(NOVA)enhance(document.getElementById('app'));if(RVW&&location.hash){const el=document.getElementById(location.hash.slice(1));if(el)setTimeout(()=>el.scrollIntoView({block:'center'}),50)}if(window.MF_RENDER_PENDING){window.MF_RENDER_PENDING=false;setTimeout(()=>window.dispatchEvent(new Event('scroll')),1500)}
