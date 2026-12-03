@@ -5,7 +5,15 @@ async function sql(query, params) {
   const url = process.env.MF_DATABASE_URL; if (!url) return null;
   const host = new URL(url).host;
   const r = await fetch('https://' + host + '/sql', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Neon-Connection-String': url }, body: JSON.stringify({ query, params: params || [] }) });
-  if (!r.ok) throw new Error('db ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  if (!r.ok) {
+    const raw = await r.text();
+    const error = new Error('db ' + r.status + ': ' + raw.slice(0, 200));
+    try {
+      const { code } = JSON.parse(raw);
+      if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) error.code = code;
+    } catch (_) { /* Non-JSON proxy errors still use the existing error message. */ }
+    throw error;
+  }
   return (await r.json()).rows || [];
 }
 async function insert(table, obj) {
