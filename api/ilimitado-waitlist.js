@@ -4,6 +4,57 @@ const body = require('./_sheets.js').readBody;
 const publishHosts = new Set(['carta.meufluxo.com','meufluxo-phase4-roda.vercel.app']);
 const consentVersion = 'ilimitado-convite-whatsapp-2026-12-01'; // texto: 'Quero receber por Email e WhatsApp um convite para me candidatar ao MeuFluxo Ilimitado.'
 const insert = 'INSERT INTO public.ilimitado_waitlist (email, consent_version, whatsapp) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING email';
+// Optional Kit handoff: new, consented Ilimitado waitlist signups only.
+// The tag is "Lista de espera-VIP-MF". The operator must verify its ID and attached automations.
+const kitInsert = insert.replace('(email, consent_version, whatsapp) VALUES ($1, $2, $3)',
+  "(email, consent_version, whatsapp, kit_sync_status) VALUES ($1, $2, $3, 'pending')");
+const kitDone = "UPDATE public.ilimitado_waitlist SET kit_sync_status=$3 WHERE email=$1 AND consent_version=$2 AND kit_sync_status='pending'";
+function kitConfig() {
+  if (process.env.VERCEL_ENV !== 'production' || process.env.WAITLIST_KIT_ENABLED !== 'true') return null;
+  const key = process.env.WAITLIST_KIT_API_KEY, id = process.env.WAITLIST_KIT_TAG_ID;
+  if (key && /^[1-9][0-9]*$/.test(id || '')) return { key, id };
+  console.error('waitlist Kit configuration incomplete');
+  return null;
+}
+async function tagInKit(email, { key, id }) {
+  async function kit(path, payload) {
+    const response = await fetch('https://api.kit.com/v4' + path, {
+      method: payload ? 'POST' : 'GET',
+      headers: { 'X-Kit-Api-Key': key, 'Content-Type': 'application/json' },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+      signal: AbortSignal.timeout(2200)
+    });
+    if (!response.ok) throw Object.assign(new Error('Kit request failed'), { httpStatus: response.status });
+    return response;
+  }
+  // Kit's normal listing omits opt-outs. Search all states and never reactivate anyone.
+  const lookup = await (await kit('/subscribers?' + new URLSearchParams({
+    status: 'all', email_address: email, slim: 'true'
+  }))).json();
+  if (!Array.isArray(lookup.subscribers) || lookup.pagination?.has_next_page ||
+      lookup.subscribers.some(row => row.email_address?.toLowerCase() !== email)) {
+    throw new Error('Unexpected Kit lookup result');
+  }
+  const matches = lookup.subscribers;
+  if (matches.some(row => row.state !== 'active')) return 'suppressed';
+  if (matches.length > 1) throw new Error('Ambiguous Kit lookup result');
+  if (!matches.length) {
+    const created = await (await kit('/subscribers', { email_address: email, state: 'active' })).json();
+    if (created.subscriber?.email_address?.toLowerCase() !== email) throw new Error('Unexpected Kit create result');
+    if (created.subscriber.state !== 'active') return 'suppressed';
+  }
+  await kit('/tags/' + id + '/subscribers', { email_address: email });
+  return 'tagged';
+}
+async function syncKit(email, config) {
+  try {
+    const status = await tagInKit(email, config);
+    await db.sql(kitDone, [email, consentVersion, status]);
+  } catch (error) {
+    // Keep the row pending and never log an address, credentials or the response body.
+    console.error('waitlist Kit sync pending', error.httpStatus || 'request_or_database');
+  }
+}
 // 01/12/2026 (pedido do Rocky): alerta na hora, por Email, a cada cadastro novo. Falha no alerta nunca impede o cadastro.
 async function alertar(email, whatsapp) {
   const key = process.env.RESEND_API_KEY, to = process.env.WAITLIST_ALERT_TO;
@@ -66,8 +117,20 @@ module.exports = async (req,res) => {
   try {
     if (!db.configured()) return send(503,{ok:false});
     await ensure();
-    const novos = await db.sql(insert,[email,consentVersion,whatsapp]);
-    if (novos && novos.length) await alertar(email, whatsapp);
+    let config = kitConfig();
+    const args = [email, consentVersion, whatsapp];
+    let novos;
+    try {
+      novos = await db.sql(config ? kitInsert : insert, args);
+    } catch (error) {
+      if (!config || error.code !== '42703') throw error;
+      config = null;
+      console.error('waitlist Kit migration is not installed');
+      novos = await db.sql(insert, args);
+    }
+    if (novos && novos.length) {
+      await Promise.all([alertar(email, whatsapp), config ? syncKit(email, config) : Promise.resolve()]);
+    }
     return send(200,{ok:true});
   } catch (_) {return send(503,{ok:false});}
 };
