@@ -1,4 +1,4 @@
-// Dedicated, write-only Ilimitado interest list (Email + WhatsApp + consent). No analytics. Only outbound mail: one alert per new signup to WAITLIST_ALERT_TO (Resend).
+// Dedicated, write-only Ilimitado interest list (Email + WhatsApp + consent). No analytics. Internal Resend alerts only; optional minimal notification for Júlia.
 const db = require('./_db.js');
 const body = require('./_sheets.js').readBody;
 const publishHosts = new Set(['carta.meufluxo.com','meufluxo-phase4-roda.vercel.app']);
@@ -77,6 +77,28 @@ async function alertar(email, whatsapp) {
     if (!r.ok) console.error('waitlist alert failed', r.status, (await r.text()).slice(0, 300));
   } catch (error) { console.error('waitlist alert error', String(error).slice(0, 200)); }
 }
+// Optional separate alert: do not forward the buyer's email, WhatsApp or other details.
+async function alertarJulia() {
+  if (process.env.VERCEL_ENV !== 'production') return;
+  const key = process.env.RESEND_API_KEY;
+  const to = (process.env.WAITLIST_ALERT_TO_JULIA || '').trim();
+  const current = (process.env.WAITLIST_ALERT_TO || '').trim();
+  if (!key || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to) || to.toLowerCase() === current.toLowerCase()) return;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.WAITLIST_ALERT_FROM || 'MeuFluxo Lista de espera <onboarding@resend.dev>',
+        to: [to],
+        subject: 'Novo cadastro na lista de espera do Ilimitado',
+        text: 'Um novo cadastro foi salvo na lista de espera do MeuFluxo Ilimitado.'
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!r.ok) console.error('waitlist Julia alert failed', r.status);
+  } catch (_) { console.error('waitlist Julia alert error'); }
+}
 let ready; let permissionChecked;
 async function ensure() {
   if (!ready) ready = (async () => {
@@ -129,7 +151,7 @@ module.exports = async (req,res) => {
       novos = await db.sql(insert, args);
     }
     if (novos && novos.length) {
-      await Promise.all([alertar(email, whatsapp), config ? syncKit(email, config) : Promise.resolve()]);
+      await Promise.all([alertar(email, whatsapp), alertarJulia(), config ? syncKit(email, config) : Promise.resolve()]);
     }
     return send(200,{ok:true});
   } catch (_) {return send(503,{ok:false});}
