@@ -298,10 +298,11 @@ function showResult(scroll){const box=app.querySelector('#resultado');const em=(
 // Jornada recomendada (uma só, igual para todos) + e-mail opcional. O botão da carta continua sendo o único botão e sempre funciona:
 // e-mail vazio = segue; e-mail inválido = avisa uma vez e, no segundo toque, segue sem ele; e-mail válido = guarda e segue.
 // O e-mail vai só para /api/lead (nunca para track.js, GA4 ou Meta).
+const PRIVACY_URL='https://meufluxo.com/politica-de-privacidade/'; // 04/12: link pedido pelo Rocky
 const LEAD_CONSENT='v1-2026-11-10';let leadWarned=false,leadSent=false;
 function nextBtn(){return `<a class="btn primary" id="guided-next" href="${cartaHref()}">${esc(S.go)} →</a>`}
 // 18/11: na Roda de uma página o botão vem ANTES da caixa de email (pedido do Rock); no formato antigo fica como sempre foi (caixa, Nicolas, botão).
-function journeyBlock(nico){return `<div class="journey"><p class="journey-tease">${esc(S.journeyTease)}</p><label class="lead" for="lead-email">${esc(S.emailLabel)}</label><input id="lead-email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="${esc(S.emailPh)}"><p class="lead-consent">${esc(S.emailConsent)}</p><p class="lead-msg" id="lead-msg" role="status" aria-live="polite"></p>${nico?`<p class="nico-next">${esc(S.nicoNext)}</p>`:''}</div>`}
+function journeyBlock(nico){return `<div class="journey"><p class="journey-tease">${esc(S.journeyTease)}</p><label class="lead" for="lead-email">${esc(S.emailLabel)}</label><input id="lead-email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="${esc(S.emailPh)}"><p class="lead-consent">${esc(S.emailConsent)} <a href="${PRIVACY_URL}" target="_blank" rel="noopener">${L==='en'?'Privacy Policy':'Política de Privacidade'}</a></p><p class="lead-msg" id="lead-msg" role="status" aria-live="polite"></p>${nico?`<p class="nico-next">${esc(S.nicoNext)}</p>`:''}</div>`}
 function hiLo(){const k=values.map((v,i)=>({v,i})).filter(x=>typeof x.v==='number');if(!k.length)return{alto:'',baixo:''};const hi=Math.max(...k.map(x=>x.v)),lo=Math.min(...k.map(x=>x.v));const sl=f=>k.filter(f).map(x=>AREAS[x.i].slug).join('+');return{alto:sl(x=>x.v===hi),baixo:sl(x=>x.v===lo)}}
 // mesma precedência do track.js: tags do primeiro toque (30 dias), sobrescritas pelas da visita atual
 function firstTouch(f){const o={};if(f)['utm_source','utm_medium','utm_campaign','utm_content','utm_term','src'].forEach(k=>{if(f[k])o[k]=f[k]});return o}

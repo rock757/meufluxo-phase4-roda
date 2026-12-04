@@ -275,6 +275,7 @@ details.optional[open] summary .btn{display:none}
 .journey input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:12px 14px;border:1px solid rgba(80,60,160,.3);border-radius:12px;background:#fff}
 .journey input:focus{outline:2px solid var(--violet);outline-offset:1px}
 .lead-consent{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.4}
+.lead-consent a{color:inherit;text-decoration:underline}
 .lead-msg{font-size:14px;margin:6px 0 0;min-height:1em;color:var(--violet)}
 .nico-next{font-size:17px;margin:12px 0 10px;font-weight:600}
 
