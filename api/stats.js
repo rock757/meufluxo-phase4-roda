@@ -2,6 +2,7 @@
 // Responde {configured:false} enquanto as variáveis não existirem (o painel mostra os dados de demonstração).
 const S = require('./_sheets.js');
 const DB = require('./_db.js');
+const BQ = require('./_bq.js');
 // Janela de relatório (não destrutiva): MF_REPORTING_START_AT = instante ISO com fuso (ex.: 2026-11-10T09:00:00-03:00).
 // Vazia = todo o histórico. Nada é apagado: só os agregados contam a partir do corte (inclusivo).
 // Início da campanha escolhido por Rock (2026-11-09 21:07 BRT): 10/11/2026 às 18:00 BRT. A variável na Vercel, se existir,
@@ -79,8 +80,17 @@ module.exports.CAMPAIGN_START = CAMPAIGN_START;
       const ab = {}; (await DB.sql("SELECT extra->>'carta' AS c, ev, count(distinct vid)::int AS u FROM eventos" + where(" ev IN ('letter_view','offer_view','checkout_click') AND extra->>'carta' IN ('A','B','C') AND coalesce(extra->>'carta_forcada','0') <> '1'") + " GROUP BY 1,2", P)).forEach(r => { (ab[r.c] = ab[r.c] || {})[r.ev] = r.u; });
       // Vendas do Payt (api/payt.js → compras). Conta pedidos pagos pela hora de APROVAÇÃO (paid_at), dentro da janela;
       // pedido estornado ou com chargeback sai da conta, e compra feita em sessão de revisão/teste (carta A-rev, B-teste) também.
-      const vendas = await vendasPayt(win.start);
-      return res.end(JSON.stringify({ configured: true, source: 'neon', window: windowInfo, ab, visitors: tot.visitors, sessions: tot.sessions, pages, sources, events: ev, unique, depth, days, rows: tot.rows, rodas: rd.n, compras: vendas ? vendas.pagas : null, receita: vendas ? vendas.receita : null, vendas, comprasNota: vendas ? undefined : 'vendas indisponíveis: tabela compras sem as colunas do Payt (aplicar db/compras_payt.sql)' }));
+      // Com a conta de leitura do BigQuery (tabela de vendas do Gabi, ver api/_bq.js), as vendas vêm de lá; senão, da compras.
+      // Se o BigQuery falhar, o resto do painel continua e a nota diz por quê (nunca um zero falso).
+      let vendas, comprasNota;
+      if (BQ.configured()) {
+        try { vendas = await BQ.vendas(win.start); } catch (e) { vendas = null; comprasNota = 'vendas indisponíveis: ' + e.message; }
+      } else {
+        vendas = await vendasPayt(win.start);
+        if (vendas) vendas.fonte = 'payt-postback';
+        else comprasNota = 'vendas indisponíveis: tabela compras sem as colunas do Payt (aplicar db/compras_payt.sql)';
+      }
+      return res.end(JSON.stringify({ configured: true, source: 'neon', window: windowInfo, ab, visitors: tot.visitors, sessions: tot.sessions, pages, sources, events: ev, unique, depth, days, rows: tot.rows, rodas: rd.n, compras: vendas ? vendas.pagas : null, receita: vendas ? vendas.receita : null, vendas, comprasNota }));
     } catch (e) { res.statusCode = 500; return res.end(JSON.stringify({ configured: true, error: e.message })); }
   }
   try {
